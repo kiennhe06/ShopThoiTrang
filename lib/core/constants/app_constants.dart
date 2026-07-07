@@ -9,6 +9,10 @@ class AppRoutes {
   static const String forgotPassword = '/forgot-password';
   static const String resetPassword = '/reset-password';
   static const String home = '/home';
+  static const String categories = '/categories';
+  static const String search = '/search';
+  static const String productList = '/products';
+  static const String productDetail = '/product/:id';
 }
 
 class PrefKeys {
@@ -16,4 +20,5 @@ class PrefKeys {
 
   static const String onboardingSeen = 'onboarding_seen';
   static const String authToken = 'auth_token';
+  static const String searchHistory = 'search_history';
 }

@@ -5,44 +5,157 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../catalog/presentation/providers/catalog_provider.dart';
+import '../../../catalog/presentation/widgets/product_card_widget.dart';
+import '../widgets/banner_carousel_widget.dart';
 
-/// Placeholder home screen shown after a successful login.
-/// Will be replaced by the real product listing later.
+/// Home tab: promo banners, featured categories, suggested products.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
+  Future<void> _refresh(WidgetRef ref) async {
+    ref.invalidate(bannersProvider);
+    ref.invalidate(categoriesProvider);
+    ref.invalidate(featuredProductsProvider);
+    await ref.read(featuredProductsProvider.future);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final banners = ref.watch(bannersProvider);
+    final categories = ref.watch(categoriesProvider);
+    final featured = ref.watch(featuredProductsProvider);
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Shop Thời Trang'),
+        title: const Text(
+          'Shop Thời Trang',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.logout),
             tooltip: 'Đăng xuất',
             onPressed: () async {
               await ref.read(authRepositoryProvider).logout();
-              if (context.mounted) {
-                context.go(AppRoutes.login);
-              }
+              if (context.mounted) context.go(AppRoutes.login);
             },
           ),
         ],
       ),
-      body: const Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+      body: RefreshIndicator(
+        onRefresh: () => _refresh(ref),
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 24),
           children: [
-            Icon(Icons.checkroom, size: 72, color: AppColors.accent),
-            SizedBox(height: 16),
-            Text(
-              'Đăng nhập thành công!',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+            // Promo banner carousel
+            banners.when(
+              loading: () => const SizedBox(
+                height: 160,
+                child: Center(child: CircularProgressIndicator()),
+              ),
+              error: (e, _) => const SizedBox.shrink(),
+              data: (items) => BannerCarousel(banners: items),
             ),
-            SizedBox(height: 8),
-            Text(
-              'Màn hình trang chủ sẽ được xây dựng tiếp',
-              style: TextStyle(color: AppColors.textSecondary),
+            // Featured categories (horizontal)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Danh mục nổi bật',
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                  ),
+                  TextButton(
+                    onPressed: () => context.go(AppRoutes.categories),
+                    child: const Text('Xem tất cả'),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(
+              height: 92,
+              child: categories.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (e, _) => Center(child: Text('Lỗi tải danh mục: $e')),
+                data: (items) => ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: items.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 12),
+                  itemBuilder: (context, index) {
+                    final category = items[index];
+                    return GestureDetector(
+                      onTap: () => context.push(
+                        Uri(
+                          path: AppRoutes.productList,
+                          queryParameters: {'categoryId': category.id},
+                        ).toString(),
+                      ),
+                      child: Column(
+                        children: [
+                          Container(
+                            width: 56,
+                            height: 56,
+                            decoration: const BoxDecoration(
+                              color: AppColors.inputFill,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(category.icon, color: AppColors.accent),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            category.name,
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+            // Suggested products grid
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 20, 16, 12),
+              child: Text(
+                'Gợi ý cho bạn',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+              ),
+            ),
+            featured.when(
+              loading: () => const Padding(
+                padding: EdgeInsets.all(32),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+              error: (e, _) => Padding(
+                padding: const EdgeInsets.all(32),
+                child: Column(
+                  children: [
+                    Text('Có lỗi xảy ra: $e'),
+                    const SizedBox(height: 8),
+                    ElevatedButton(
+                      onPressed: () => ref.invalidate(featuredProductsProvider),
+                      child: const Text('Thử lại'),
+                    ),
+                  ],
+                ),
+              ),
+              data: (products) => GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12,
+                  childAspectRatio: 0.62,
+                ),
+                itemCount: products.length,
+                itemBuilder: (context, index) =>
+                    ProductCard(product: products[index]),
+              ),
             ),
           ],
         ),
