@@ -1,88 +1,107 @@
-import '../mock_catalog_data.dart';
+import 'package:dio/dio.dart';
+
+import '../../../../core/providers/app_providers.dart';
 import '../models/category_model.dart';
 import '../models/product_model.dart';
 
-/// Catalog data source.
-///
-/// Mock implementation with simulated network delay. When the
-/// Node.js/Express + MongoDB backend is ready, replace method bodies
-/// with Dio calls — screens and providers stay unchanged.
-class ProductRepository {
-  static const _delay = Duration(milliseconds: 500);
+/// Thrown when a catalog request fails with a user-facing message.
+class CatalogException implements Exception {
+  final String message;
 
-  Future<List<BannerModel>> getBanners() async {
-    await Future<void>.delayed(_delay);
-    return MockCatalogData.banners;
+  const CatalogException(this.message);
+
+  @override
+  String toString() => message;
+}
+
+/// Catalog data source — ShopBanHang backend (Express + MongoDB).
+class ProductRepository {
+  final Dio _dio;
+
+  /// Filled on getCategories(); lets screens resolve a category name
+  /// synchronously (e.g. the product-list title).
+  final Map<String, CategoryModel> _categoryCache = {};
+
+  ProductRepository(this._dio);
+
+  Future<T> _guard<T>(Future<T> Function() action) async {
+    try {
+      return await action();
+    } on DioException catch (e) {
+      throw CatalogException(friendlyDioMessage(e));
+    }
   }
+
+  Future<List<T>> _getList<T>(
+    String path,
+    T Function(Map<String, dynamic>) parse, {
+    Map<String, dynamic>? query,
+  }) {
+    return _guard(() async {
+      final response = await _dio.get(path, queryParameters: query);
+      return (response.data['data'] as List)
+          .map((item) => parse(item as Map<String, dynamic>))
+          .toList();
+    });
+  }
+
+  Future<List<BannerModel>> getBanners() =>
+      _getList('/api/banners', BannerModel.fromJson);
 
   Future<List<CategoryModel>> getCategories() async {
-    await Future<void>.delayed(_delay);
-    return MockCatalogData.categories;
+    final categories = await _getList(
+      '/api/categories',
+      CategoryModel.fromJson,
+    );
+    _categoryCache
+      ..clear()
+      ..addEntries(categories.map((c) => MapEntry(c.id, c)));
+    return categories;
   }
 
-  Future<List<ProductModel>> getFeaturedProducts() async {
-    await Future<void>.delayed(_delay);
-    return MockCatalogData.products.where((p) => p.isFeatured).toList();
-  }
+  Future<List<ProductModel>> getFeaturedProducts() => _getList(
+    '/api/products',
+    ProductModel.fromJson,
+    query: {'featured': 'true'},
+  );
 
   /// Products of one category, or of a whole group (Nam/Nữ/Trẻ em),
   /// or everything when both are null.
-  Future<List<ProductModel>> getProducts({
-    String? categoryId,
-    String? group,
-  }) async {
-    await Future<void>.delayed(_delay);
-    Iterable<ProductModel> result = MockCatalogData.products;
+  Future<List<ProductModel>> getProducts({String? categoryId, String? group}) =>
+      _getList(
+        '/api/products',
+        ProductModel.fromJson,
+        query: {'categoryId': ?categoryId, 'group': ?group},
+      );
 
-    if (categoryId != null) {
-      result = result.where((p) => p.categoryId == categoryId);
-    } else if (group != null) {
-      final idsInGroup = MockCatalogData.categories
-          .where((c) => c.group == group)
-          .map((c) => c.id)
-          .toSet();
-      result = result.where((p) => idsInGroup.contains(p.categoryId));
-    }
-    return result.toList();
+  Future<ProductModel> getProductById(String id) {
+    return _guard(() async {
+      final response = await _dio.get('/api/products/$id');
+      return ProductModel.fromJson(
+        response.data['data'] as Map<String, dynamic>,
+      );
+    });
   }
 
-  Future<ProductModel> getProductById(String id) async {
-    await Future<void>.delayed(_delay);
-    return MockCatalogData.products.firstWhere(
-      (p) => p.id == id,
-      orElse: () => throw Exception('Không tìm thấy sản phẩm'),
+  Future<List<ReviewModel>> getReviews(String productId) =>
+      _getList('/api/products/$productId/reviews', ReviewModel.fromJson);
+
+  Future<List<ProductModel>> searchProducts(String query) {
+    if (query.trim().isEmpty) return Future.value([]);
+    return _getList(
+      '/api/products',
+      ProductModel.fromJson,
+      query: {'search': query.trim()},
     );
   }
 
-  Future<List<ReviewModel>> getReviews(String productId) async {
-    await Future<void>.delayed(_delay);
-    return MockCatalogData.genericReviews;
+  /// Name suggestions while the user is typing.
+  Future<List<String>> getSearchSuggestions(String query) async {
+    if (query.trim().isEmpty) return [];
+    final products = await searchProducts(query);
+    return products.map((p) => p.name).take(5).toList();
   }
 
-  Future<List<ProductModel>> searchProducts(String query) async {
-    await Future<void>.delayed(_delay);
-    final q = query.trim().toLowerCase();
-    if (q.isEmpty) return [];
-    return MockCatalogData.products
-        .where((p) => p.name.toLowerCase().contains(q))
-        .toList();
-  }
-
-  /// Instant name suggestions while the user is typing (no delay).
-  List<String> getSearchSuggestions(String query) {
-    final q = query.trim().toLowerCase();
-    if (q.isEmpty) return [];
-    return MockCatalogData.products
-        .where((p) => p.name.toLowerCase().contains(q))
-        .map((p) => p.name)
-        .take(5)
-        .toList();
-  }
-
-  CategoryModel? findCategory(String id) {
-    for (final c in MockCatalogData.categories) {
-      if (c.id == id) return c;
-    }
-    return null;
-  }
+  /// Sync lookup from the cache; null when categories were not loaded yet.
+  CategoryModel? findCategory(String id) => _categoryCache[id];
 }

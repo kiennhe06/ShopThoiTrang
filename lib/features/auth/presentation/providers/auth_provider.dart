@@ -1,15 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../../core/providers/app_providers.dart';
 import '../../data/repositories/auth_repository.dart';
 
-/// Overridden in main() with the real SharedPreferences instance.
-final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
-  throw UnimplementedError('Must be overridden in main()');
-});
+export '../../../../core/providers/app_providers.dart'
+    show sharedPreferencesProvider;
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
-  return AuthRepository(ref.read(sharedPreferencesProvider));
+  return AuthRepository(
+    ref.read(sharedPreferencesProvider),
+    ref.read(dioProvider),
+  );
 });
 
 /// Async state for auth actions: idle (null data), loading, or error.

@@ -1,6 +1,8 @@
+import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/providers/app_providers.dart';
 
 /// Thrown when an auth operation fails with a user-facing message.
 class AuthException implements Exception {
@@ -12,14 +14,14 @@ class AuthException implements Exception {
   String toString() => message;
 }
 
-/// Handles authentication against the backend.
-///
-/// Currently a mock implementation (simulated network delay, token stored
-/// in SharedPreferences). Swap the method bodies with real API calls later.
+/// Authenticates against the ShopBanHang backend (Express + MongoDB).
+/// The JWT token is stored in SharedPreferences and attached to requests
+/// by the Dio interceptor in app_providers.dart.
 class AuthRepository {
   final SharedPreferences _prefs;
+  final Dio _dio;
 
-  AuthRepository(this._prefs);
+  AuthRepository(this._prefs, this._dio);
 
   bool get isLoggedIn => _prefs.getString(PrefKeys.authToken) != null;
 
@@ -30,38 +32,60 @@ class AuthRepository {
     await _prefs.setBool(PrefKeys.onboardingSeen, true);
   }
 
-  Future<void> login({required String email, required String password}) async {
-    await Future<void>.delayed(const Duration(seconds: 1));
-    // Mock rule: any password shorter than 6 chars is rejected server-side too
-    if (password.length < 6) {
-      throw const AuthException('Email hoặc mật khẩu không đúng');
+  Future<T> _guard<T>(Future<T> Function() action) async {
+    try {
+      return await action();
+    } on DioException catch (e) {
+      throw AuthException(friendlyDioMessage(e));
     }
-    await _prefs.setString(PrefKeys.authToken, 'mock_token_$email');
+  }
+
+  Future<void> _saveToken(Response<dynamic> response) async {
+    final token = response.data['data']['token'] as String;
+    await _prefs.setString(PrefKeys.authToken, token);
+  }
+
+  Future<void> login({required String email, required String password}) {
+    return _guard(() async {
+      final response = await _dio.post(
+        '/api/auth/login',
+        data: {'email': email, 'password': password},
+      );
+      await _saveToken(response);
+    });
   }
 
   Future<void> register({
     required String name,
     required String email,
     required String password,
-  }) async {
-    await Future<void>.delayed(const Duration(seconds: 1));
-    await _prefs.setString(PrefKeys.authToken, 'mock_token_$email');
+  }) {
+    return _guard(() async {
+      final response = await _dio.post(
+        '/api/auth/register',
+        data: {'name': name, 'email': email, 'password': password},
+      );
+      await _saveToken(response);
+    });
   }
 
-  Future<void> sendResetEmail({required String email}) async {
-    await Future<void>.delayed(const Duration(seconds: 1));
+  Future<void> sendResetEmail({required String email}) {
+    return _guard(() async {
+      await _dio.post('/api/auth/forgot-password', data: {'email': email});
+    });
   }
 
   Future<void> resetPassword({
     required String email,
     required String otp,
     required String newPassword,
-  }) async {
-    await Future<void>.delayed(const Duration(seconds: 1));
-    // Mock rule: OTP "000000" is invalid so the error path can be tested
-    if (otp == '000000') {
-      throw const AuthException('Mã OTP không hợp lệ');
-    }
+  }) {
+    return _guard(() async {
+      await _dio.post(
+        '/api/auth/reset-password',
+        data: {'email': email, 'otp': otp, 'newPassword': newPassword},
+      );
+    });
   }
 
   Future<void> logout() async {

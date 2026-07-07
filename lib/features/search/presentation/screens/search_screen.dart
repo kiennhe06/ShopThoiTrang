@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -18,23 +20,39 @@ class SearchScreen extends ConsumerStatefulWidget {
 class _SearchScreenState extends ConsumerState<SearchScreen> {
   final _controller = TextEditingController();
   List<String> _suggestions = [];
+  Timer? _debounce;
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _controller.dispose();
     super.dispose();
   }
 
   void _onChanged(String text) {
-    setState(() {
-      _suggestions = ref
-          .read(productRepositoryProvider)
-          .getSearchSuggestions(text);
-    });
     // Typing again after a search returns to the suggestion/history view
     if (ref.read(searchQueryProvider).isNotEmpty) {
       ref.read(searchQueryProvider.notifier).clear();
     }
+    // Debounce API calls while the user is typing
+    _debounce?.cancel();
+    if (text.trim().isEmpty) {
+      setState(() => _suggestions = []);
+      return;
+    }
+    _debounce = Timer(const Duration(milliseconds: 300), () async {
+      try {
+        final suggestions = await ref
+            .read(productRepositoryProvider)
+            .getSearchSuggestions(text);
+        // Ignore stale responses if the input changed meanwhile
+        if (mounted && _controller.text == text) {
+          setState(() => _suggestions = suggestions);
+        }
+      } on Exception {
+        // Suggestions are best-effort; submitting the search reports errors
+      }
+    });
   }
 
   void _submit(String query) {

@@ -65,7 +65,7 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
 
     switch (_sort) {
       case SortOption.newest:
-        filtered.sort((a, b) => b.createdIndex.compareTo(a.createdIndex));
+        filtered.sort((a, b) => b.createdAt.compareTo(a.createdAt));
       case SortOption.priceAsc:
         filtered.sort((a, b) => a.price.compareTo(b.price));
       case SortOption.priceDesc:

@@ -1,3 +1,5 @@
+import '../../../../core/constants/api_constants.dart';
+
 /// A selectable product color (display name + ARGB hex value).
 class ProductColor {
   final String name;
@@ -28,9 +30,17 @@ class ReviewModel {
     return ReviewModel(
       author: json['author'] as String,
       rating: (json['rating'] as num).toDouble(),
-      comment: json['comment'] as String,
-      date: json['date'] as String,
+      comment: json['comment'] as String? ?? '',
+      date: _formatDate(json['createdAt'] as String?),
     );
+  }
+
+  static String _formatDate(String? iso) {
+    final parsed = iso == null ? null : DateTime.tryParse(iso)?.toLocal();
+    if (parsed == null) return '';
+    final dd = parsed.day.toString().padLeft(2, '0');
+    final mm = parsed.month.toString().padLeft(2, '0');
+    return '$dd/$mm/${parsed.year}';
   }
 }
 
@@ -47,9 +57,7 @@ class ProductModel {
   final List<ProductColor> colors;
   final List<String> imageUrls;
   final bool isFeatured;
-
-  /// Higher = newer; used for "Mới nhất" sorting until backend sends dates.
-  final int createdIndex;
+  final DateTime createdAt;
 
   const ProductModel({
     required this.id,
@@ -64,7 +72,7 @@ class ProductModel {
     required this.colors,
     required this.imageUrls,
     this.isFeatured = false,
-    required this.createdIndex,
+    required this.createdAt,
   });
 
   bool get hasDiscount => oldPrice != null && oldPrice! > price;
@@ -74,21 +82,26 @@ class ProductModel {
 
   factory ProductModel.fromJson(Map<String, dynamic> json) {
     return ProductModel(
-      id: json['id'] as String,
+      id: json['_id'] as String,
       name: json['name'] as String,
       categoryId: json['categoryId'] as String,
-      price: json['price'] as int,
-      oldPrice: json['oldPrice'] as int?,
-      description: json['description'] as String,
-      rating: (json['rating'] as num).toDouble(),
-      reviewCount: json['reviewCount'] as int,
-      sizes: (json['sizes'] as List).cast<String>(),
-      colors: (json['colors'] as List)
+      price: (json['price'] as num).toInt(),
+      oldPrice: (json['oldPrice'] as num?)?.toInt(),
+      description: json['description'] as String? ?? '',
+      rating: (json['rating'] as num? ?? 0).toDouble(),
+      reviewCount: (json['reviewCount'] as num? ?? 0).toInt(),
+      sizes: ((json['sizes'] as List?) ?? []).cast<String>(),
+      colors: ((json['colors'] as List?) ?? [])
           .map((c) => ProductColor.fromJson(c as Map<String, dynamic>))
           .toList(),
-      imageUrls: (json['imageUrls'] as List).cast<String>(),
+      imageUrls: ((json['imageUrls'] as List?) ?? [])
+          .cast<String>()
+          .map(ApiConstants.resolveImageUrl)
+          .toList(),
       isFeatured: json['isFeatured'] as bool? ?? false,
-      createdIndex: json['createdIndex'] as int? ?? 0,
+      createdAt:
+          DateTime.tryParse(json['createdAt'] as String? ?? '') ??
+          DateTime.fromMillisecondsSinceEpoch(0),
     );
   }
 }
@@ -106,4 +119,13 @@ class BannerModel {
     required this.subtitle,
     required this.colorHex,
   });
+
+  factory BannerModel.fromJson(Map<String, dynamic> json) {
+    return BannerModel(
+      id: json['_id'] as String,
+      title: json['title'] as String,
+      subtitle: json['subtitle'] as String? ?? '',
+      colorHex: (json['colorHex'] as num).toInt(),
+    );
+  }
 }

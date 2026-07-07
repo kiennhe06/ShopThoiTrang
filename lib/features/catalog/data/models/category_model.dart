@@ -16,7 +16,7 @@ class CategoryModel {
 
   factory CategoryModel.fromJson(Map<String, dynamic> json) {
     return CategoryModel(
-      id: json['id'] as String,
+      id: json['_id'] as String,
       name: json['name'] as String,
       group: json['group'] as String,
       // Backend only sends an icon key; map it to a Material icon here
