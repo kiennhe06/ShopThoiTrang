@@ -1,0 +1,19 @@
+/// App-wide constants: route paths and local storage keys.
+class AppRoutes {
+  AppRoutes._();
+
+  static const String splash = '/';
+  static const String onboarding = '/onboarding';
+  static const String login = '/login';
+  static const String register = '/register';
+  static const String forgotPassword = '/forgot-password';
+  static const String resetPassword = '/reset-password';
+  static const String home = '/home';
+}
+
+class PrefKeys {
+  PrefKeys._();
+
+  static const String onboardingSeen = 'onboarding_seen';
+  static const String authToken = 'auth_token';
+}
