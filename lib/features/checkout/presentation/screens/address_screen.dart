@@ -431,7 +431,7 @@ class _AddressFormState extends ConsumerState<_AddressForm> {
               AuthTextField(
                 controller: _streetController,
                 label: 'Số nhà, tên đường',
-                hint: '12 Nguyễn Trãi',
+                hint: 'nhập địa điểm chính xác',
                 validator: (v) => Validators.notEmpty(v, 'địa chỉ'),
               ),
               const SizedBox(height: 14),

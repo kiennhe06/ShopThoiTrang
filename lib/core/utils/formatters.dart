@@ -11,6 +11,13 @@ String formatVnd(num amount) {
   return '$buffer₫';
 }
 
+/// Compact sold count, e.g. 768 -> "768", 1358 -> "1,4k", 2110 -> "2,1k".
+String formatSold(int sold) {
+  if (sold < 1000) return '$sold';
+  final k = sold / 1000;
+  return '${k.toStringAsFixed(1).replaceAll('.', ',')}k';
+}
+
 /// Formats a date-time as "dd/MM/yyyy HH:mm" in local time.
 String formatDateTime(DateTime dateTime) {
   final local = dateTime.toLocal();

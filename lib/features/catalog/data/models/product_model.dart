@@ -82,6 +82,7 @@ class ProductModel {
   final List<String> imageUrls;
   final bool isFeatured;
   final int stock;
+  final int soldCount;
   final List<ProductSpec> specifications;
   final DateTime createdAt;
 
@@ -99,6 +100,7 @@ class ProductModel {
     required this.imageUrls,
     this.isFeatured = false,
     this.stock = 0,
+    this.soldCount = 0,
     this.specifications = const [],
     required this.createdAt,
   });
@@ -133,6 +135,7 @@ class ProductModel {
           .toList(),
       isFeatured: json['isFeatured'] as bool? ?? false,
       stock: (json['stock'] as num? ?? 0).toInt(),
+      soldCount: (json['soldCount'] as num? ?? 0).toInt(),
       specifications: ((json['specifications'] as List?) ?? [])
           .map((s) => ProductSpec.fromJson(s as Map<String, dynamic>))
           .toList(),

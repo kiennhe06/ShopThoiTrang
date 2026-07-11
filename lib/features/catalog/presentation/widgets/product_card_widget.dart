@@ -127,13 +127,21 @@ class ProductCard extends StatelessWidget {
                         ),
                     ],
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 3),
                   Row(
                     children: [
-                      const Icon(Icons.star, size: 13, color: AppColors.accent),
+                      const Icon(Icons.star, size: 12, color: AppColors.accent),
                       const SizedBox(width: 2),
                       Text(
-                        '${product.rating} (${product.reviewCount})',
+                        '${product.rating}',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        'Đã bán ${formatSold(product.soldCount)}',
                         style: const TextStyle(
                           fontSize: 11,
                           color: AppColors.textSecondary,

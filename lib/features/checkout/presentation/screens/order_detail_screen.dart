@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -61,6 +63,30 @@ class _OrderDetailBody extends ConsumerStatefulWidget {
 
 class _OrderDetailBodyState extends ConsumerState<_OrderDetailBody> {
   bool _cancelling = false;
+  Timer? _pollTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    // Auto-refresh the order every 12s so admin status changes appear live.
+    // Uses skipLoadingOnRefresh (default) so the screen never flashes a spinner.
+    _pollTimer = Timer.periodic(const Duration(seconds: 12), (_) {
+      if (!mounted) return;
+      final status = widget.order.status;
+      // Stop polling once the order reaches a final state
+      if (status == 'delivered' || status == 'cancelled') {
+        _pollTimer?.cancel();
+        return;
+      }
+      ref.invalidate(orderDetailProvider(widget.order.id));
+    });
+  }
+
+  @override
+  void dispose() {
+    _pollTimer?.cancel();
+    super.dispose();
+  }
 
   Future<void> _cancelOrder() async {
     final confirmed = await showDialog<bool>(
@@ -117,125 +143,133 @@ class _OrderDetailBodyState extends ConsumerState<_OrderDetailBody> {
     return Column(
       children: [
         Expanded(
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              _Card(
-                child: isCancelled
-                    ? _CancelledBanner()
-                    : _StatusTimeline(status: order.status),
-              ),
-              const SizedBox(height: 12),
-              _Card(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _cardTitle(
-                      context,
-                      Icons.location_on_outlined,
-                      'Địa chỉ nhận hàng',
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      '${address.fullName} · ${address.phone}',
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      address.fullAddress,
-                      style: TextStyle(
-                        fontSize: 13,
-                        height: 1.4,
-                        color: context.palette.textSecondary,
-                      ),
-                    ),
-                  ],
+          child: RefreshIndicator(
+            onRefresh: () async {
+              ref.invalidate(orderDetailProvider(order.id));
+              await ref.read(orderDetailProvider(order.id).future);
+            },
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                _Card(
+                  child: isCancelled
+                      ? _CancelledBanner()
+                      : _StatusTimeline(status: order.status),
                 ),
-              ),
-              const SizedBox(height: 12),
-              _Card(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _cardTitle(
-                      context,
-                      Icons.shopping_bag_outlined,
-                      'Sản phẩm',
-                    ),
-                    const SizedBox(height: 8),
-                    ...order.items.map((item) => _OrderItemRow(item: item)),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              _Card(
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.payment_outlined,
-                      color: AppColors.accent,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 8),
-                    const Text(
-                      'Thanh toán',
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    const Spacer(),
-                    Flexible(
-                      child: Text(
-                        paymentMethodLabel(order.paymentMethod),
-                        textAlign: TextAlign.right,
-                        style: TextStyle(color: context.palette.textSecondary),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              // Transfer instructions while the order is still pending
-              if (order.status == 'pending') ...[
                 const SizedBox(height: 12),
-                PaymentInstructions(
-                  paymentMethod: order.paymentMethod,
-                  amount: order.total,
-                  orderCode: order.code,
-                ),
-              ],
-              const SizedBox(height: 12),
-              _Card(
-                child: Column(
-                  children: [
-                    _totalRow(context, 'Tạm tính', formatVnd(order.subtotal)),
-                    const SizedBox(height: 6),
-                    _totalRow(
-                      context,
-                      'Phí vận chuyển',
-                      order.shippingFee == 0
-                          ? 'Miễn phí'
-                          : formatVnd(order.shippingFee),
-                    ),
-                    const Divider(height: 20),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'Tổng cộng',
-                          style: TextStyle(fontWeight: FontWeight.bold),
+                _Card(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _cardTitle(
+                        context,
+                        Icons.location_on_outlined,
+                        'Địa chỉ nhận hàng',
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        '${address.fullName} · ${address.phone}',
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        address.fullAddress,
+                        style: TextStyle(
+                          fontSize: 13,
+                          height: 1.4,
+                          color: context.palette.textSecondary,
                         ),
-                        Text(
-                          formatVnd(order.total),
-                          style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.accent,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _Card(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _cardTitle(
+                        context,
+                        Icons.shopping_bag_outlined,
+                        'Sản phẩm',
+                      ),
+                      const SizedBox(height: 8),
+                      ...order.items.map((item) => _OrderItemRow(item: item)),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _Card(
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.payment_outlined,
+                        color: AppColors.accent,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      const Text(
+                        'Thanh toán',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      const Spacer(),
+                      Flexible(
+                        child: Text(
+                          paymentMethodLabel(order.paymentMethod),
+                          textAlign: TextAlign.right,
+                          style: TextStyle(
+                            color: context.palette.textSecondary,
                           ),
                         ),
-                      ],
-                    ),
-                  ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+                // Transfer instructions while the order is still pending
+                if (order.status == 'pending') ...[
+                  const SizedBox(height: 12),
+                  PaymentInstructions(
+                    paymentMethod: order.paymentMethod,
+                    amount: order.total,
+                    orderCode: order.code,
+                  ),
+                ],
+                const SizedBox(height: 12),
+                _Card(
+                  child: Column(
+                    children: [
+                      _totalRow(context, 'Tạm tính', formatVnd(order.subtotal)),
+                      const SizedBox(height: 6),
+                      _totalRow(
+                        context,
+                        'Phí vận chuyển',
+                        order.shippingFee == 0
+                            ? 'Miễn phí'
+                            : formatVnd(order.shippingFee),
+                      ),
+                      const Divider(height: 20),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Tổng cộng',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          Text(
+                            formatVnd(order.total),
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.accent,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
         // Cancel action — only for orders still awaiting confirmation

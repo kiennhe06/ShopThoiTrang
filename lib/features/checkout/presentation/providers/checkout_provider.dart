@@ -15,17 +15,17 @@ final addressesProvider = FutureProvider<List<AddressModel>>((ref) {
 });
 
 /// The logged-in user's order history (most recent first).
-final ordersProvider = FutureProvider<List<OrderModel>>((ref) {
+/// autoDispose so it refetches every time the screen is opened — this way
+/// status changes made by the admin appear without needing a manual refresh.
+final ordersProvider = FutureProvider.autoDispose<List<OrderModel>>((ref) {
   return ref.read(checkoutRepositoryProvider).getOrders();
 });
 
-/// A single order by id, for the order-detail screen.
-final orderDetailProvider = FutureProvider.family<OrderModel, String>((
-  ref,
-  id,
-) {
-  return ref.read(checkoutRepositoryProvider).getOrderById(id);
-});
+/// A single order by id, for the order-detail screen (refetched on reopen).
+final orderDetailProvider = FutureProvider.autoDispose
+    .family<OrderModel, String>((ref, id) {
+      return ref.read(checkoutRepositoryProvider).getOrderById(id);
+    });
 
 /// Address picked for this checkout; falls back to the default one.
 final selectedAddressProvider =

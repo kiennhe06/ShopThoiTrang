@@ -188,6 +188,13 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                 color: AppColors.textSecondary,
                               ),
                             ),
+                            const Spacer(),
+                            Text(
+                              'Đã bán ${formatSold(product.soldCount)}',
+                              style: const TextStyle(
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
                           ],
                         ),
                         const SizedBox(height: 12),

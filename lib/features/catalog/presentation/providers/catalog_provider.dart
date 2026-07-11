@@ -46,15 +46,13 @@ final productListProvider =
           .getProducts(categoryId: query.categoryId, group: query.group);
     });
 
-final productDetailProvider = FutureProvider.family<ProductModel, String>((
-  ref,
-  id,
-) {
-  return ref.read(productRepositoryProvider).getProductById(id);
-});
+// autoDispose so stock and reviews refresh each time the product is reopened.
+final productDetailProvider = FutureProvider.autoDispose
+    .family<ProductModel, String>((ref, id) {
+      return ref.read(productRepositoryProvider).getProductById(id);
+    });
 
-final productReviewsProvider = FutureProvider.family<List<ReviewModel>, String>(
-  (ref, productId) {
-    return ref.read(productRepositoryProvider).getReviews(productId);
-  },
-);
+final productReviewsProvider = FutureProvider.autoDispose
+    .family<List<ReviewModel>, String>((ref, productId) {
+      return ref.read(productRepositoryProvider).getReviews(productId);
+    });
