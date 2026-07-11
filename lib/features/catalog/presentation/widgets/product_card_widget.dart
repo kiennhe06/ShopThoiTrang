@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../favorites/presentation/widgets/favorite_button_widget.dart';
 import '../../data/models/product_model.dart';
 import 'product_image_widget.dart';
 
@@ -18,7 +19,7 @@ class ProductCard extends StatelessWidget {
       onTap: () => context.push('/product/${product.id}'),
       child: Container(
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: context.palette.surface,
           borderRadius: BorderRadius.circular(12),
           boxShadow: [
             BoxShadow(
@@ -37,6 +38,19 @@ class ProductCard extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   ProductImage(url: product.imageUrls.first),
+                  if (!product.inStock)
+                    Container(
+                      alignment: Alignment.center,
+                      color: Colors.black.withValues(alpha: 0.45),
+                      child: const Text(
+                        'HẾT HÀNG',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1,
+                        ),
+                      ),
+                    ),
                   if (product.hasDiscount)
                     Positioned(
                       top: 8,
@@ -60,6 +74,15 @@ class ProductCard extends StatelessWidget {
                         ),
                       ),
                     ),
+                  Positioned(
+                    top: 4,
+                    right: 4,
+                    child: FavoriteButton(
+                      productId: product.id,
+                      size: 18,
+                      filledBackground: true,
+                    ),
+                  ),
                 ],
               ),
             ),

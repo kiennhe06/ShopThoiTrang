@@ -105,7 +105,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           width: 160,
                           height: 160,
                           decoration: BoxDecoration(
-                            color: AppColors.inputFill,
+                            color: context.palette.inputFill,
                             shape: BoxShape.circle,
                           ),
                           child: Icon(
@@ -121,7 +121,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           style: const TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
                           ),
                         ),
                         const SizedBox(height: 16),
@@ -151,7 +150,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   height: 8,
                   decoration: BoxDecoration(
                     color: isActive
-                        ? AppColors.primary
+                        ? context.palette.textPrimary
                         : AppColors.textSecondary.withValues(alpha: 0.3),
                     borderRadius: BorderRadius.circular(4),
                   ),

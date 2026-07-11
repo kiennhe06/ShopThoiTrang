@@ -88,9 +88,9 @@ class CategoriesScreen extends ConsumerWidget {
                       ),
                       child: Container(
                         decoration: BoxDecoration(
-                          color: AppColors.surface,
+                          color: context.palette.surface,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppColors.inputFill),
+                          border: Border.all(color: context.palette.inputFill),
                         ),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,

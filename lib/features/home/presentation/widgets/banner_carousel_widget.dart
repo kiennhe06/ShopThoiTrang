@@ -99,7 +99,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
               height: 6,
               decoration: BoxDecoration(
                 color: isActive
-                    ? AppColors.primary
+                    ? context.palette.textPrimary
                     : AppColors.textSecondary.withValues(alpha: 0.3),
                 borderRadius: BorderRadius.circular(3),
               ),

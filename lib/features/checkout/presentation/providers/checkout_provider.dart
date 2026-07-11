@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/providers/app_providers.dart';
 import '../../data/models/address_model.dart';
+import '../../data/models/order_model.dart';
 import '../../data/repositories/checkout_repository.dart';
 
 final checkoutRepositoryProvider = Provider<CheckoutRepository>((ref) {
@@ -11,6 +12,19 @@ final checkoutRepositoryProvider = Provider<CheckoutRepository>((ref) {
 
 final addressesProvider = FutureProvider<List<AddressModel>>((ref) {
   return ref.read(checkoutRepositoryProvider).getAddresses();
+});
+
+/// The logged-in user's order history (most recent first).
+final ordersProvider = FutureProvider<List<OrderModel>>((ref) {
+  return ref.read(checkoutRepositoryProvider).getOrders();
+});
+
+/// A single order by id, for the order-detail screen.
+final orderDetailProvider = FutureProvider.family<OrderModel, String>((
+  ref,
+  id,
+) {
+  return ref.read(checkoutRepositoryProvider).getOrderById(id);
 });
 
 /// Address picked for this checkout; falls back to the default one.

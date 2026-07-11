@@ -32,10 +32,12 @@ class PaymentMethodScreen extends ConsumerWidget {
             child: Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: context.palette.surface,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: isSelected ? AppColors.primary : AppColors.inputFill,
+                  color: isSelected
+                      ? AppColors.accent
+                      : context.palette.inputFill,
                   width: isSelected ? 1.6 : 1,
                 ),
               ),
@@ -50,7 +52,7 @@ class PaymentMethodScreen extends ConsumerWidget {
                     ),
                   ),
                   if (isSelected)
-                    const Icon(Icons.check_circle, color: AppColors.primary),
+                    const Icon(Icons.check_circle, color: AppColors.accent),
                 ],
               ),
             ),

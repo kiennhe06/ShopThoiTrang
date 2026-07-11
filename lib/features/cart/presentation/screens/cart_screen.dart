@@ -68,9 +68,11 @@ class CartScreen extends ConsumerWidget {
                         child: Container(
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: AppColors.surface,
+                            color: context.palette.surface,
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: AppColors.inputFill),
+                            border: Border.all(
+                              color: context.palette.inputFill,
+                            ),
                           ),
                           child: Row(
                             children: [
@@ -136,7 +138,7 @@ class CartScreen extends ConsumerWidget {
                 Container(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
+                    color: context.palette.surface,
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withValues(alpha: 0.06),
@@ -192,7 +194,7 @@ class _QuantityStepper extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        border: Border.all(color: AppColors.inputFill),
+        border: Border.all(color: context.palette.inputFill),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(

@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../catalog/presentation/providers/catalog_provider.dart';
 import '../../../catalog/presentation/widgets/product_card_widget.dart';
 import '../widgets/banner_carousel_widget.dart';
@@ -32,16 +31,6 @@ class HomeScreen extends ConsumerWidget {
           'Shop Thời Trang',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            tooltip: 'Đăng xuất',
-            onPressed: () async {
-              await ref.read(authRepositoryProvider).logout();
-              if (context.mounted) context.go(AppRoutes.login);
-            },
-          ),
-        ],
       ),
       body: RefreshIndicator(
         onRefresh: () => _refresh(ref),
@@ -98,8 +87,8 @@ class HomeScreen extends ConsumerWidget {
                           Container(
                             width: 56,
                             height: 56,
-                            decoration: const BoxDecoration(
-                              color: AppColors.inputFill,
+                            decoration: BoxDecoration(
+                              color: context.palette.inputFill,
                               shape: BoxShape.circle,
                             ),
                             child: Icon(category.icon, color: AppColors.accent),

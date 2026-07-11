@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/providers/app_providers.dart';
+import '../../data/models/user_model.dart';
 import '../../data/repositories/auth_repository.dart';
 
 export '../../../../core/providers/app_providers.dart'
@@ -54,3 +55,9 @@ class AuthNotifier extends Notifier<AsyncValue<void>> {
 final authProvider = NotifierProvider<AuthNotifier, AsyncValue<void>>(
   AuthNotifier.new,
 );
+
+/// Profile of the currently logged-in user; refetched after login/logout
+/// via `ref.invalidate(currentUserProvider)`.
+final currentUserProvider = FutureProvider<UserModel>((ref) {
+  return ref.read(authRepositoryProvider).getProfile();
+});

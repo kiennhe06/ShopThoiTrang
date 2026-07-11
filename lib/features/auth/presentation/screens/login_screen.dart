@@ -5,12 +5,16 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/validators.dart';
+import '../../../favorites/presentation/providers/favorite_provider.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/auth_text_field_widget.dart';
 import '../widgets/primary_button_widget.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+  /// Where to go after a successful login (set by the auth redirect guard).
+  final String? redirectTo;
+
+  const LoginScreen({super.key, this.redirectTo});
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -37,7 +41,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (!mounted) return;
 
     if (success) {
-      context.go(AppRoutes.home);
+      // Refresh per-user state for the newly logged-in user.
+      ref.invalidate(currentUserProvider);
+      ref.invalidate(favoriteIdsProvider);
+      final target = widget.redirectTo;
+      context.go(target != null && target.isNotEmpty ? target : AppRoutes.home);
     } else {
       final error = ref.read(authProvider).error;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -62,11 +70,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 const SizedBox(height: 24),
                 const Text(
                   'Chào mừng trở lại!',
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
-                  ),
+                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 8),
                 const Text(

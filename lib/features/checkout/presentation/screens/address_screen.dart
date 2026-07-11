@@ -6,11 +6,21 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../auth/presentation/widgets/auth_text_field_widget.dart';
 import '../../../auth/presentation/widgets/primary_button_widget.dart';
+import '../../data/models/address_model.dart';
+import '../../data/models/location_model.dart';
 import '../providers/checkout_provider.dart';
+import '../providers/location_provider.dart';
 
-/// Pick a shipping address, add a new one, or delete an old one.
+/// Manage shipping addresses.
+///
+/// - Checkout picker mode ([manageMode] = false): tapping a card selects it
+///   for the current order and pops back.
+/// - Account manage mode ([manageMode] = true): tapping does nothing; use the
+///   per-card menu to edit / set default / delete.
 class AddressScreen extends ConsumerWidget {
-  const AddressScreen({super.key});
+  final bool manageMode;
+
+  const AddressScreen({super.key, this.manageMode = false});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -18,7 +28,9 @@ class AddressScreen extends ConsumerWidget {
     final selected = ref.watch(selectedAddressProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Địa chỉ giao hàng')),
+      appBar: AppBar(
+        title: Text(manageMode ? 'Địa chỉ của tôi' : 'Chọn địa chỉ giao hàng'),
+      ),
       body: addressesAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(
@@ -56,89 +68,22 @@ class AddressScreen extends ConsumerWidget {
               final isSelected =
                   address.id == selected?.id ||
                   (selected == null && address.isDefault);
-              return InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: () {
-                  ref.read(selectedAddressProvider.notifier).select(address);
-                  context.pop();
-                },
-                child: Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: isSelected
-                          ? AppColors.primary
-                          : AppColors.inputFill,
-                      width: isSelected ? 1.6 : 1,
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Text(
-                                  address.fullName,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  address.phone,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
-                                if (address.isDefault) ...[
-                                  const SizedBox(width: 8),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 1,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.inputFill,
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: const Text(
-                                      'Mặc định',
-                                      style: TextStyle(fontSize: 11),
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              address.fullAddress,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: AppColors.textSecondary,
-                                height: 1.4,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        icon: const Icon(
-                          Icons.delete_outline,
-                          size: 20,
-                          color: AppColors.textSecondary,
-                        ),
-                        onPressed: () =>
-                            _confirmDelete(context, ref, address.id),
-                      ),
-                    ],
-                  ),
-                ),
+              return _AddressCard(
+                address: address,
+                selected: !manageMode && isSelected,
+                onTap: manageMode
+                    ? null
+                    : () {
+                        ref
+                            .read(selectedAddressProvider.notifier)
+                            .select(address);
+                        context.pop();
+                      },
+                onSetDefault: address.isDefault
+                    ? null
+                    : () => _setDefault(context, ref, address.id),
+                onEdit: () => _openForm(context, ref, existing: address),
+                onDelete: () => _confirmDelete(context, ref, address.id),
               );
             },
           );
@@ -147,7 +92,7 @@ class AddressScreen extends ConsumerWidget {
       bottomNavigationBar: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         child: OutlinedButton.icon(
-          onPressed: () => _openAddSheet(context, ref),
+          onPressed: () => _openForm(context, ref),
           icon: const Icon(Icons.add),
           label: const Text('Thêm địa chỉ mới'),
           style: OutlinedButton.styleFrom(
@@ -159,6 +104,23 @@ class AddressScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _setDefault(
+    BuildContext context,
+    WidgetRef ref,
+    String id,
+  ) async {
+    try {
+      await ref.read(checkoutRepositoryProvider).setDefaultAddress(id);
+      ref.invalidate(addressesProvider);
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$e'), backgroundColor: AppColors.error),
+        );
+      }
+    }
   }
 
   Future<void> _confirmDelete(
@@ -199,61 +161,217 @@ class AddressScreen extends ConsumerWidget {
     }
   }
 
-  void _openAddSheet(BuildContext context, WidgetRef ref) {
+  void _openForm(
+    BuildContext context,
+    WidgetRef ref, {
+    AddressModel? existing,
+  }) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (sheetContext) => const _AddAddressForm(),
+      builder: (sheetContext) => _AddressForm(existing: existing),
     );
   }
 }
 
-class _AddAddressForm extends ConsumerStatefulWidget {
-  const _AddAddressForm();
+class _AddressCard extends StatelessWidget {
+  final AddressModel address;
+  final bool selected;
+  final VoidCallback? onTap;
+  final VoidCallback? onSetDefault;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
+  const _AddressCard({
+    required this.address,
+    required this.selected,
+    required this.onTap,
+    required this.onSetDefault,
+    required this.onEdit,
+    required this.onDelete,
+  });
 
   @override
-  ConsumerState<_AddAddressForm> createState() => _AddAddressFormState();
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 10, 6, 14),
+        decoration: BoxDecoration(
+          color: context.palette.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: selected ? AppColors.accent : context.palette.inputFill,
+            width: selected ? 1.6 : 1,
+          ),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            address.fullName,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          address.phone,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: context.palette.textSecondary,
+                          ),
+                        ),
+                        if (address.isDefault) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 1,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.accent.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: const Text(
+                              'Mặc định',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: AppColors.accent,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      address.fullAddress,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: context.palette.textSecondary,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            PopupMenuButton<String>(
+              icon: Icon(Icons.more_vert, color: context.palette.textSecondary),
+              onSelected: (value) {
+                switch (value) {
+                  case 'default':
+                    onSetDefault?.call();
+                  case 'edit':
+                    onEdit();
+                  case 'delete':
+                    onDelete();
+                }
+              },
+              itemBuilder: (context) => [
+                if (onSetDefault != null)
+                  const PopupMenuItem(
+                    value: 'default',
+                    child: Text('Đặt làm mặc định'),
+                  ),
+                const PopupMenuItem(value: 'edit', child: Text('Sửa')),
+                const PopupMenuItem(value: 'delete', child: Text('Xóa')),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
-class _AddAddressFormState extends ConsumerState<_AddAddressForm> {
+/// Bottom-sheet form to add or edit an address.
+class _AddressForm extends ConsumerStatefulWidget {
+  final AddressModel? existing;
+
+  const _AddressForm({this.existing});
+
+  @override
+  ConsumerState<_AddressForm> createState() => _AddressFormState();
+}
+
+class _AddressFormState extends ConsumerState<_AddressForm> {
   final _formKey = GlobalKey<FormState>();
-  final _nameController = TextEditingController();
-  final _phoneController = TextEditingController();
-  final _streetController = TextEditingController();
-  final _wardController = TextEditingController();
-  final _districtController = TextEditingController();
-  final _cityController = TextEditingController();
+  late final TextEditingController _nameController;
+  late final TextEditingController _phoneController;
+  late final TextEditingController _streetController;
+  // Province/ward are chosen from the location API dropdowns
+  Province? _province;
+  String? _ward;
+  bool _prefilled = false;
   bool _saving = false;
+
+  bool get _isEdit => widget.existing != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final e = widget.existing;
+    _nameController = TextEditingController(text: e?.fullName ?? '');
+    _phoneController = TextEditingController(text: e?.phone ?? '');
+    _streetController = TextEditingController(text: e?.street ?? '');
+    _ward = (e != null && e.ward.isNotEmpty) ? e.ward : null;
+  }
 
   @override
   void dispose() {
     _nameController.dispose();
     _phoneController.dispose();
     _streetController.dispose();
-    _wardController.dispose();
-    _districtController.dispose();
-    _cityController.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+    if (_province == null || _ward == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Vui lòng chọn tỉnh/thành và phường/xã')),
+      );
+      return;
+    }
     setState(() => _saving = true);
     try {
-      final address = await ref
-          .read(checkoutRepositoryProvider)
-          .createAddress(
-            fullName: _nameController.text.trim(),
-            phone: _phoneController.text.trim(),
-            street: _streetController.text.trim(),
-            ward: _wardController.text.trim(),
-            district: _districtController.text.trim(),
-            city: _cityController.text.trim(),
-          );
-      ref.read(selectedAddressProvider.notifier).select(address);
+      final repo = ref.read(checkoutRepositoryProvider);
+      if (_isEdit) {
+        await repo.updateAddress(
+          id: widget.existing!.id,
+          fullName: _nameController.text.trim(),
+          phone: _phoneController.text.trim(),
+          street: _streetController.text.trim(),
+          ward: _ward!,
+          district: '',
+          city: _province!.name,
+        );
+      } else {
+        final address = await repo.createAddress(
+          fullName: _nameController.text.trim(),
+          phone: _phoneController.text.trim(),
+          street: _streetController.text.trim(),
+          ward: _ward!,
+          district: '',
+          city: _province!.name,
+        );
+        ref.read(selectedAddressProvider.notifier).select(address);
+      }
       ref.invalidate(addressesProvider);
       if (mounted) Navigator.pop(context);
     } catch (e) {
@@ -282,9 +400,12 @@ class _AddAddressFormState extends ConsumerState<_AddAddressForm> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Thêm địa chỉ mới',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+              Text(
+                _isEdit ? 'Sửa địa chỉ' : 'Thêm địa chỉ mới',
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 16),
               AuthTextField(
@@ -314,35 +435,12 @@ class _AddAddressFormState extends ConsumerState<_AddAddressForm> {
                 validator: (v) => Validators.notEmpty(v, 'địa chỉ'),
               ),
               const SizedBox(height: 14),
-              Row(
-                children: [
-                  Expanded(
-                    child: AuthTextField(
-                      controller: _wardController,
-                      label: 'Phường/Xã',
-                      hint: 'P. Bến Thành',
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: AuthTextField(
-                      controller: _districtController,
-                      label: 'Quận/Huyện',
-                      hint: 'Quận 1',
-                    ),
-                  ),
-                ],
-              ),
+              _buildProvinceField(),
               const SizedBox(height: 14),
-              AuthTextField(
-                controller: _cityController,
-                label: 'Tỉnh/Thành phố',
-                hint: 'TP. Hồ Chí Minh',
-                validator: (v) => Validators.notEmpty(v, 'tỉnh/thành phố'),
-              ),
+              _buildWardField(),
               const SizedBox(height: 20),
               PrimaryButton(
-                label: 'Lưu địa chỉ',
+                label: _isEdit ? 'Cập nhật' : 'Lưu địa chỉ',
                 isLoading: _saving,
                 onPressed: _submit,
               ),
@@ -350,6 +448,111 @@ class _AddAddressFormState extends ConsumerState<_AddAddressForm> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildProvinceField() {
+    final provincesAsync = ref.watch(provincesProvider);
+    return provincesAsync.when(
+      loading: () => _loadingField('Tỉnh/Thành phố'),
+      error: (e, _) => _errorField(
+        'Không tải được tỉnh/thành',
+        () => ref.invalidate(provincesProvider),
+      ),
+      data: (provinces) {
+        // On edit, preselect the province matching the saved city name (once)
+        if (_isEdit && !_prefilled) {
+          _prefilled = true;
+          final match = provinces.where((p) => p.name == widget.existing!.city);
+          if (match.isNotEmpty) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) setState(() => _province = match.first);
+            });
+          }
+        }
+        return DropdownMenu<int>(
+          key: ValueKey('province_${_province?.code}'),
+          expandedInsets: EdgeInsets.zero,
+          enableFilter: true,
+          requestFocusOnTap: true,
+          menuHeight: 320,
+          label: const Text('Tỉnh/Thành phố'),
+          initialSelection: _province?.code,
+          dropdownMenuEntries: provinces
+              .map((p) => DropdownMenuEntry(value: p.code, label: p.name))
+              .toList(),
+          onSelected: (code) {
+            if (code == null) return;
+            setState(() {
+              _province = provinces.firstWhere((p) => p.code == code);
+              _ward = null;
+            });
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildWardField() {
+    if (_province == null) {
+      return _disabledField('Phường/Xã', 'Chọn tỉnh/thành trước');
+    }
+    final wardsAsync = ref.watch(wardsProvider(_province!.code));
+    return wardsAsync.when(
+      loading: () => _loadingField('Phường/Xã'),
+      error: (e, _) => _errorField(
+        'Không tải được phường/xã',
+        () => ref.invalidate(wardsProvider(_province!.code)),
+      ),
+      data: (wards) {
+        final names = wards.map((w) => w.name).toSet();
+        final initial = (_ward != null && names.contains(_ward)) ? _ward : null;
+        return DropdownMenu<String>(
+          key: ValueKey('ward_${_province!.code}_$initial'),
+          expandedInsets: EdgeInsets.zero,
+          enableFilter: true,
+          requestFocusOnTap: true,
+          menuHeight: 320,
+          label: const Text('Phường/Xã'),
+          initialSelection: initial,
+          dropdownMenuEntries: wards
+              .map((w) => DropdownMenuEntry(value: w.name, label: w.name))
+              .toList(),
+          onSelected: (name) => setState(() => _ward = name),
+        );
+      },
+    );
+  }
+
+  Widget _fieldShell(String label, Widget child) {
+    return InputDecorator(
+      decoration: InputDecoration(labelText: label),
+      child: Align(alignment: Alignment.centerLeft, child: child),
+    );
+  }
+
+  Widget _loadingField(String label) => _fieldShell(
+    label,
+    const SizedBox(
+      width: 18,
+      height: 18,
+      child: CircularProgressIndicator(strokeWidth: 2),
+    ),
+  );
+
+  Widget _disabledField(String label, String hint) => _fieldShell(
+    label,
+    Text(hint, style: const TextStyle(color: AppColors.textSecondary)),
+  );
+
+  Widget _errorField(String message, VoidCallback onRetry) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(message, style: const TextStyle(color: AppColors.error)),
+        ),
+        TextButton(onPressed: onRetry, child: const Text('Thử lại')),
+      ],
     );
   }
 }

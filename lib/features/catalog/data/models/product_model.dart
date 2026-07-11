@@ -12,6 +12,21 @@ class ProductColor {
   }
 }
 
+/// A single technical specification (e.g. "Chất liệu" -> "Cotton").
+class ProductSpec {
+  final String key;
+  final String value;
+
+  const ProductSpec({required this.key, required this.value});
+
+  factory ProductSpec.fromJson(Map<String, dynamic> json) {
+    return ProductSpec(
+      key: json['key'] as String? ?? '',
+      value: json['value'] as String? ?? '',
+    );
+  }
+}
+
 /// A customer review shown on the product detail screen.
 class ReviewModel {
   final String author;
@@ -19,19 +34,28 @@ class ReviewModel {
   final String comment;
   final String date;
 
+  /// Shop's public reply to this review, if any.
+  final String? adminReply;
+  final String? replyDate;
+
   const ReviewModel({
     required this.author,
     required this.rating,
     required this.comment,
     required this.date,
+    this.adminReply,
+    this.replyDate,
   });
 
   factory ReviewModel.fromJson(Map<String, dynamic> json) {
+    final reply = json['adminReply'] as String?;
     return ReviewModel(
       author: json['author'] as String,
       rating: (json['rating'] as num).toDouble(),
       comment: json['comment'] as String? ?? '',
       date: _formatDate(json['createdAt'] as String?),
+      adminReply: (reply != null && reply.isNotEmpty) ? reply : null,
+      replyDate: _formatDate(json['replyDate'] as String?),
     );
   }
 
@@ -57,6 +81,8 @@ class ProductModel {
   final List<ProductColor> colors;
   final List<String> imageUrls;
   final bool isFeatured;
+  final int stock;
+  final List<ProductSpec> specifications;
   final DateTime createdAt;
 
   const ProductModel({
@@ -72,6 +98,8 @@ class ProductModel {
     required this.colors,
     required this.imageUrls,
     this.isFeatured = false,
+    this.stock = 0,
+    this.specifications = const [],
     required this.createdAt,
   });
 
@@ -79,6 +107,11 @@ class ProductModel {
 
   int get discountPercent =>
       hasDiscount ? (((oldPrice! - price) / oldPrice!) * 100).round() : 0;
+
+  bool get inStock => stock > 0;
+
+  /// True when stock is running low (but not zero) — used for an urgency hint.
+  bool get isLowStock => stock > 0 && stock <= 5;
 
   factory ProductModel.fromJson(Map<String, dynamic> json) {
     return ProductModel(
@@ -99,6 +132,10 @@ class ProductModel {
           .map(ApiConstants.resolveImageUrl)
           .toList(),
       isFeatured: json['isFeatured'] as bool? ?? false,
+      stock: (json['stock'] as num? ?? 0).toInt(),
+      specifications: ((json['specifications'] as List?) ?? [])
+          .map((s) => ProductSpec.fromJson(s as Map<String, dynamic>))
+          .toList(),
       createdAt:
           DateTime.tryParse(json['createdAt'] as String? ?? '') ??
           DateTime.fromMillisecondsSinceEpoch(0),

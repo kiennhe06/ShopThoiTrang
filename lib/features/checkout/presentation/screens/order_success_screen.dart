@@ -5,6 +5,7 @@ import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../data/models/address_model.dart';
+import '../widgets/payment_instructions_widget.dart';
 
 /// Shown once after an order is placed successfully.
 class OrderSuccessScreen extends StatelessWidget {
@@ -16,12 +17,13 @@ class OrderSuccessScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(32),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const SizedBox(height: 24),
               Container(
                 width: 96,
                 height: 96,
@@ -53,7 +55,7 @@ class OrderSuccessScreen extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: AppColors.inputFill,
+                    color: context.palette.inputFill,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Column(
@@ -73,9 +75,28 @@ class OrderSuccessScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-              const SizedBox(height: 32),
+              if (result != null && result!.paymentMethod != 'cod') ...[
+                const SizedBox(height: 16),
+                PaymentInstructions(
+                  paymentMethod: result!.paymentMethod,
+                  amount: result!.total,
+                  orderCode: result!.code,
+                ),
+              ],
+              const SizedBox(height: 28),
               ElevatedButton(
+                onPressed: () => context.go(AppRoutes.orders),
+                child: const Text('Xem đơn hàng của tôi'),
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton(
                 onPressed: () => context.go(AppRoutes.home),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
                 child: const Text('Tiếp tục mua sắm'),
               ),
             ],

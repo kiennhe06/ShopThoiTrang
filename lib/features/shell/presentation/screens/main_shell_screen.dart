@@ -5,8 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../cart/presentation/providers/cart_provider.dart';
 
-/// Wraps the main tabs (Home / Categories / Search / Cart) with a bottom
-/// nav bar. The cart tab shows a badge with the item count.
+/// Wraps the main tabs (Home / Categories / Search / Cart / Account) with a
+/// bottom nav bar. The cart tab shows a badge with the item count.
 class MainShellScreen extends ConsumerWidget {
   final StatefulNavigationShell navigationShell;
 
@@ -54,6 +54,11 @@ class MainShellScreen extends ConsumerWidget {
               child: const Icon(Icons.shopping_cart),
             ),
             label: 'Giỏ hàng',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person),
+            label: 'Tài khoản',
           ),
         ],
       ),

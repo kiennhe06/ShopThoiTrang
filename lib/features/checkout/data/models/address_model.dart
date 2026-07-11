@@ -47,12 +47,14 @@ class OrderResult {
   final int subtotal;
   final int shippingFee;
   final int total;
+  final String paymentMethod;
 
   const OrderResult({
     required this.code,
     required this.subtotal,
     required this.shippingFee,
     required this.total,
+    required this.paymentMethod,
   });
 
   factory OrderResult.fromJson(Map<String, dynamic> json) {
@@ -61,6 +63,7 @@ class OrderResult {
       subtotal: (json['subtotal'] as num).toInt(),
       shippingFee: (json['shippingFee'] as num).toInt(),
       total: (json['total'] as num).toInt(),
+      paymentMethod: json['paymentMethod'] as String? ?? 'cod',
     );
   }
 }

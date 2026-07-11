@@ -19,7 +19,7 @@ class ProductImage extends StatelessWidget {
       loadingBuilder: (context, child, progress) {
         if (progress == null) return child;
         return Container(
-          color: AppColors.inputFill,
+          color: context.palette.inputFill,
           child: const Center(
             child: SizedBox(
               width: 24,
@@ -31,7 +31,7 @@ class ProductImage extends StatelessWidget {
       },
       errorBuilder: (context, error, stackTrace) {
         return Container(
-          color: AppColors.inputFill,
+          color: context.palette.inputFill,
           child: const Icon(
             Icons.image_not_supported_outlined,
             size: 40,

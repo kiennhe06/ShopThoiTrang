@@ -14,6 +14,11 @@ class AppRoutes {
   static const String productList = '/products';
   static const String productDetail = '/product/:id';
   static const String cart = '/cart';
+  static const String account = '/account';
+  static const String accountAddresses = '/account/addresses';
+  static const String accountFavorites = '/account/favorites';
+  static const String orders = '/orders';
+  static const String orderDetail = '/orders/:id';
   static const String checkout = '/checkout';
   static const String checkoutAddress = '/checkout/address';
   static const String checkoutPayment = '/checkout/payment';
@@ -27,4 +32,5 @@ class PrefKeys {
   static const String authToken = 'auth_token';
   static const String searchHistory = 'search_history';
   static const String cartItems = 'cart_items';
+  static const String themeMode = 'theme_mode';
 }

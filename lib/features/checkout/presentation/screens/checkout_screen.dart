@@ -55,6 +55,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             items: ref.read(cartProvider),
           );
       await ref.read(cartProvider.notifier).clear();
+      // New order should appear in the history list.
+      ref.invalidate(ordersProvider);
       if (mounted) {
         context.go(AppRoutes.orderSuccess, extra: result);
       }
@@ -143,9 +145,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: AppColors.surface,
+                        color: context.palette.surface,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppColors.inputFill),
+                        border: Border.all(color: context.palette.inputFill),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -214,7 +216,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               Container(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: context.palette.surface,
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withValues(alpha: 0.06),
@@ -279,9 +281,9 @@ class _SectionCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: context.palette.surface,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.inputFill),
+          border: Border.all(color: context.palette.inputFill),
         ),
         child: Row(
           children: [

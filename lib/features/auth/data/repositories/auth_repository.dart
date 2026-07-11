@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/providers/app_providers.dart';
+import '../models/user_model.dart';
 
 /// Thrown when an auth operation fails with a user-facing message.
 class AuthException implements Exception {
@@ -85,6 +86,14 @@ class AuthRepository {
         '/api/auth/reset-password',
         data: {'email': email, 'otp': otp, 'newPassword': newPassword},
       );
+    });
+  }
+
+  /// Fetches the currently logged-in user's profile.
+  Future<UserModel> getProfile() {
+    return _guard(() async {
+      final response = await _dio.get('/api/auth/me');
+      return UserModel.fromJson(response.data['data'] as Map<String, dynamic>);
     });
   }
 

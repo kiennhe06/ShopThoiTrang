@@ -87,7 +87,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           decoration: InputDecoration(
             hintText: 'Tìm áo thun, váy đầm, giày...',
             filled: true,
-            fillColor: AppColors.inputFill,
+            fillColor: context.palette.inputFill,
             isDense: true,
             prefixIcon: const Icon(Icons.search, size: 20),
             suffixIcon: _controller.text.isEmpty

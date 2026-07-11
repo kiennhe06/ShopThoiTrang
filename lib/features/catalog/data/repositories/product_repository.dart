@@ -86,6 +86,21 @@ class ProductRepository {
   Future<List<ReviewModel>> getReviews(String productId) =>
       _getList('/api/products/$productId/reviews', ReviewModel.fromJson);
 
+  /// Submits a review for a product. Requires a logged-in user (the backend
+  /// derives the author from the token).
+  Future<void> addReview(
+    String productId, {
+    required int rating,
+    required String comment,
+  }) {
+    return _guard(() async {
+      await _dio.post(
+        '/api/products/$productId/reviews',
+        data: {'rating': rating, 'comment': comment},
+      );
+    });
+  }
+
   Future<List<ProductModel>> searchProducts(String query) {
     if (query.trim().isEmpty) return Future.value([]);
     return _getList(

@@ -10,3 +10,11 @@ String formatVnd(num amount) {
   }
   return '$buffer₫';
 }
+
+/// Formats a date-time as "dd/MM/yyyy HH:mm" in local time.
+String formatDateTime(DateTime dateTime) {
+  final local = dateTime.toLocal();
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${two(local.day)}/${two(local.month)}/${local.year} '
+      '${two(local.hour)}:${two(local.minute)}';
+}

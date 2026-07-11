@@ -103,11 +103,11 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
                       return ChoiceChip(
                         label: Text(range.label),
                         selected: selected,
-                        selectedColor: AppColors.primary,
+                        selectedColor: context.palette.ink,
                         labelStyle: TextStyle(
                           color: selected
-                              ? Colors.white
-                              : AppColors.textPrimary,
+                              ? context.palette.onInk
+                              : context.palette.textPrimary,
                         ),
                         onSelected: (_) {
                           setSheetState(() {});
