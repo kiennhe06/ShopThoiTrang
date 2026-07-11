@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../cart/presentation/providers/cart_provider.dart';
 import '../../../catalog/presentation/providers/catalog_provider.dart';
 import '../../../catalog/presentation/widgets/product_card_widget.dart';
 import '../widgets/banner_carousel_widget.dart';
@@ -24,12 +25,13 @@ class HomeScreen extends ConsumerWidget {
     final banners = ref.watch(bannersProvider);
     final categories = ref.watch(categoriesProvider);
     final featured = ref.watch(featuredProductsProvider);
+    final cartCount = ref.watch(cartCountProvider);
 
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 16,
         title: GestureDetector(
-          onTap: () => context.go(AppRoutes.search),
+          onTap: () => context.push(AppRoutes.search),
           child: Container(
             height: 40,
             padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -58,6 +60,18 @@ class HomeScreen extends ConsumerWidget {
             ),
           ),
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Giỏ hàng',
+            onPressed: () => context.push(AppRoutes.cart),
+            icon: Badge(
+              isLabelVisible: cartCount > 0,
+              label: Text('$cartCount'),
+              child: const Icon(Icons.shopping_cart_outlined),
+            ),
+          ),
+          const SizedBox(width: 4),
+        ],
       ),
       body: RefreshIndicator(
         onRefresh: () => _refresh(ref),

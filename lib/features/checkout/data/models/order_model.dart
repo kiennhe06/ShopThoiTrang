@@ -2,6 +2,7 @@ import '../../../../core/constants/api_constants.dart';
 
 /// A single line inside an order (snapshot taken when the order was placed).
 class OrderItemModel {
+  final String productId;
   final String name;
   final String imageUrl;
   final int price;
@@ -10,6 +11,7 @@ class OrderItemModel {
   final int quantity;
 
   const OrderItemModel({
+    required this.productId,
     required this.name,
     required this.imageUrl,
     required this.price,
@@ -22,6 +24,7 @@ class OrderItemModel {
 
   factory OrderItemModel.fromJson(Map<String, dynamic> json) {
     return OrderItemModel(
+      productId: json['productId'] as String? ?? '',
       name: json['name'] as String,
       imageUrl: ApiConstants.resolveImageUrl(json['imageUrl'] as String? ?? ''),
       price: (json['price'] as num).toInt(),

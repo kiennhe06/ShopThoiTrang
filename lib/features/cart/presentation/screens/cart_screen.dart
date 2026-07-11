@@ -16,6 +16,8 @@ class CartScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final items = ref.watch(cartProvider);
     final subtotal = ref.watch(cartSubtotalProvider);
+    final allSelected = ref.watch(cartAllSelectedProvider);
+    final selectedCount = ref.watch(selectedCartCountProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Giỏ hàng')),
@@ -76,6 +78,17 @@ class CartScreen extends ConsumerWidget {
                           ),
                           child: Row(
                             children: [
+                              Checkbox(
+                                value: item.selected,
+                                onChanged: (_) => ref
+                                    .read(cartProvider.notifier)
+                                    .toggleSelected(item.key),
+                                activeColor: AppColors.accent,
+                                visualDensity: VisualDensity.compact,
+                                materialTapTargetSize:
+                                    MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              const SizedBox(width: 4),
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(8),
                                 child: SizedBox(
@@ -151,10 +164,22 @@ class CartScreen extends ConsumerWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
+                          Checkbox(
+                            value: allSelected,
+                            onChanged: (v) => ref
+                                .read(cartProvider.notifier)
+                                .setAllSelected(v ?? false),
+                            activeColor: AppColors.accent,
+                            visualDensity: VisualDensity.compact,
+                            materialTapTargetSize:
+                                MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          const SizedBox(width: 4),
+                          const Text('Tất cả'),
+                          const Spacer(),
                           const Text(
-                            'Tạm tính',
+                            'Tạm tính  ',
                             style: TextStyle(color: AppColors.textSecondary),
                           ),
                           Text(
@@ -167,12 +192,18 @@ class CartScreen extends ConsumerWidget {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 10),
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton(
-                          onPressed: () => context.push(AppRoutes.checkout),
-                          child: const Text('Tiến hành đặt hàng'),
+                          onPressed: selectedCount == 0
+                              ? null
+                              : () => context.push(AppRoutes.checkout),
+                          child: Text(
+                            selectedCount == 0
+                                ? 'Chọn sản phẩm để đặt'
+                                : 'Đặt hàng ($selectedCount)',
+                          ),
                         ),
                       ),
                     ],

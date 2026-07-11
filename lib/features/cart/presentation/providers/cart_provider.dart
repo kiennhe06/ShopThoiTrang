@@ -59,6 +59,27 @@ class CartNotifier extends Notifier<List<CartItemModel>> {
     await _persist();
   }
 
+  /// Toggles whether a line is ticked for checkout.
+  Future<void> toggleSelected(String key) async {
+    state = [
+      for (final item in state)
+        if (item.key == key) item.copyWith(selected: !item.selected) else item,
+    ];
+    await _persist();
+  }
+
+  /// Ticks or unticks every line at once.
+  Future<void> setAllSelected(bool selected) async {
+    state = [for (final item in state) item.copyWith(selected: selected)];
+    await _persist();
+  }
+
+  /// Removes the lines that were just ordered (called after checkout).
+  Future<void> removeKeys(Set<String> keys) async {
+    state = state.where((e) => !keys.contains(e.key)).toList();
+    await _persist();
+  }
+
   Future<void> clear() async {
     state = [];
     await _persist();
@@ -69,11 +90,30 @@ final cartProvider = NotifierProvider<CartNotifier, List<CartItemModel>>(
   CartNotifier.new,
 );
 
-/// Total item count, shown as the badge on the cart tab.
+/// Total item count (all lines), shown as the cart badge.
 final cartCountProvider = Provider<int>((ref) {
   return ref.watch(cartProvider).fold(0, (sum, item) => sum + item.quantity);
 });
 
+/// The lines currently ticked for checkout.
+final selectedCartItemsProvider = Provider<List<CartItemModel>>((ref) {
+  return ref.watch(cartProvider).where((e) => e.selected).toList();
+});
+
+/// Number of ticked lines — used to enable/label the order button.
+final selectedCartCountProvider = Provider<int>((ref) {
+  return ref.watch(selectedCartItemsProvider).length;
+});
+
+/// True when every line is ticked (drives the "select all" checkbox).
+final cartAllSelectedProvider = Provider<bool>((ref) {
+  final items = ref.watch(cartProvider);
+  return items.isNotEmpty && items.every((e) => e.selected);
+});
+
+/// Subtotal of the ticked lines only.
 final cartSubtotalProvider = Provider<int>((ref) {
-  return ref.watch(cartProvider).fold(0, (sum, item) => sum + item.lineTotal);
+  return ref
+      .watch(selectedCartItemsProvider)
+      .fold(0, (sum, item) => sum + item.lineTotal);
 });

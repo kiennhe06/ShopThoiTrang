@@ -8,6 +8,9 @@ class CartItemModel {
   final String color;
   final int quantity;
 
+  /// Whether this line is ticked for checkout (Shopee-style selection).
+  final bool selected;
+
   const CartItemModel({
     required this.productId,
     required this.name,
@@ -16,6 +19,7 @@ class CartItemModel {
     required this.size,
     required this.color,
     this.quantity = 1,
+    this.selected = true,
   });
 
   /// Same product + size + color merge into one cart line.
@@ -23,7 +27,7 @@ class CartItemModel {
 
   int get lineTotal => price * quantity;
 
-  CartItemModel copyWith({int? quantity}) {
+  CartItemModel copyWith({int? quantity, bool? selected}) {
     return CartItemModel(
       productId: productId,
       name: name,
@@ -32,6 +36,7 @@ class CartItemModel {
       size: size,
       color: color,
       quantity: quantity ?? this.quantity,
+      selected: selected ?? this.selected,
     );
   }
 
@@ -44,6 +49,7 @@ class CartItemModel {
       size: json['size'] as String,
       color: json['color'] as String,
       quantity: json['quantity'] as int,
+      selected: json['selected'] as bool? ?? true,
     );
   }
 
@@ -55,5 +61,6 @@ class CartItemModel {
     'size': size,
     'color': color,
     'quantity': quantity,
+    'selected': selected,
   };
 }

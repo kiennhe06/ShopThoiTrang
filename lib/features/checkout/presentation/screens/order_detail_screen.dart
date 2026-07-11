@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../catalog/presentation/widgets/product_image_widget.dart';
+import '../../../catalog/presentation/widgets/review_sheet_widget.dart';
 import '../../data/models/order_model.dart';
 import '../../data/order_display.dart';
 import '../providers/checkout_provider.dart';
@@ -64,6 +65,16 @@ class _OrderDetailBody extends ConsumerStatefulWidget {
 class _OrderDetailBodyState extends ConsumerState<_OrderDetailBody> {
   bool _cancelling = false;
   Timer? _pollTimer;
+  // Products reviewed during this session (to flip the button to "Đã đánh giá")
+  final Set<String> _reviewedProductIds = {};
+
+  Future<void> _reviewItem(OrderItemModel item) async {
+    if (item.productId.isEmpty) return;
+    final done = await showReviewSheet(context, item.productId);
+    if (done == true && mounted) {
+      setState(() => _reviewedProductIds.add(item.productId));
+    }
+  }
 
   @override
   void initState() {
@@ -194,7 +205,16 @@ class _OrderDetailBodyState extends ConsumerState<_OrderDetailBody> {
                         'Sản phẩm',
                       ),
                       const SizedBox(height: 8),
-                      ...order.items.map((item) => _OrderItemRow(item: item)),
+                      ...order.items.map(
+                        (item) => _OrderItemRow(
+                          item: item,
+                          canReview: order.status == 'delivered',
+                          reviewed: _reviewedProductIds.contains(
+                            item.productId,
+                          ),
+                          onReview: () => _reviewItem(item),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -451,8 +471,16 @@ class _CancelledBanner extends StatelessWidget {
 
 class _OrderItemRow extends StatelessWidget {
   final OrderItemModel item;
+  final bool canReview;
+  final bool reviewed;
+  final VoidCallback onReview;
 
-  const _OrderItemRow({required this.item});
+  const _OrderItemRow({
+    required this.item,
+    required this.onReview,
+    this.canReview = false,
+    this.reviewed = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -491,6 +519,42 @@ class _OrderItemRow extends StatelessWidget {
                     color: context.palette.textSecondary,
                   ),
                 ),
+                // Reviewing is only offered once the order is delivered
+                if (canReview) ...[
+                  const SizedBox(height: 6),
+                  if (reviewed)
+                    Row(
+                      children: const [
+                        Icon(
+                          Icons.check_circle,
+                          size: 14,
+                          color: AppColors.success,
+                        ),
+                        SizedBox(width: 4),
+                        Text(
+                          'Đã đánh giá',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.success,
+                          ),
+                        ),
+                      ],
+                    )
+                  else
+                    OutlinedButton.icon(
+                      onPressed: onReview,
+                      icon: const Icon(Icons.rate_review_outlined, size: 15),
+                      label: const Text('Đánh giá'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.accent,
+                        side: const BorderSide(color: AppColors.accent),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        minimumSize: const Size(0, 32),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        textStyle: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                ],
               ],
             ),
           ),

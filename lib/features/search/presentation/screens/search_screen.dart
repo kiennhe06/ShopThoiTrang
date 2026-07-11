@@ -80,7 +80,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       appBar: AppBar(
         title: TextField(
           controller: _controller,
-          autofocus: false,
+          autofocus: true,
           textInputAction: TextInputAction.search,
           onChanged: _onChanged,
           onSubmitted: _submit,

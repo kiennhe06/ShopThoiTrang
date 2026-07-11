@@ -106,22 +106,6 @@ GoRouter buildAppRouter(SharedPreferences prefs) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: AppRoutes.search,
-                builder: (context, state) => const SearchScreen(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: AppRoutes.cart,
-                builder: (context, state) => const CartScreen(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
                 path: AppRoutes.account,
                 builder: (context, state) => const AccountScreen(),
               ),
@@ -129,7 +113,16 @@ GoRouter buildAppRouter(SharedPreferences prefs) {
           ),
         ],
       ),
-      // Pushed above the shell (full screen, no bottom nav)
+      // Pushed above the shell (full screen, no bottom nav).
+      // Search & Cart moved off the bottom bar — reached from the top of Home.
+      GoRoute(
+        path: AppRoutes.search,
+        builder: (context, state) => const SearchScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.cart,
+        builder: (context, state) => const CartScreen(),
+      ),
       GoRoute(
         path: AppRoutes.productList,
         builder: (context, state) => ProductListScreen(

@@ -45,6 +45,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       );
       return;
     }
+    final ordered = ref.read(selectedCartItemsProvider);
+    if (ordered.isEmpty) return;
     setState(() => _placing = true);
     try {
       final result = await ref
@@ -52,9 +54,12 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           .createOrder(
             addressId: address.id,
             paymentMethod: ref.read(paymentMethodProvider).value,
-            items: ref.read(cartProvider),
+            items: ordered,
           );
-      await ref.read(cartProvider.notifier).clear();
+      // Remove only the items that were actually ordered
+      await ref
+          .read(cartProvider.notifier)
+          .removeKeys(ordered.map((e) => e.key).toSet());
       // New order should appear in the history list.
       ref.invalidate(ordersProvider);
       if (mounted) {
@@ -72,7 +77,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final items = ref.watch(cartProvider);
+    final items = ref.watch(selectedCartItemsProvider);
     final subtotal = ref.watch(cartSubtotalProvider);
     final payment = ref.watch(paymentMethodProvider);
     final addressesAsync = ref.watch(addressesProvider);
