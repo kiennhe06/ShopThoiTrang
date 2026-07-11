@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../cart/data/models/cart_item_model.dart';
+import '../../../cart/presentation/providers/cart_provider.dart';
 import '../../data/models/product_model.dart';
 import '../providers/catalog_provider.dart';
 import '../widgets/product_image_widget.dart';
@@ -42,13 +46,29 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
       return;
     }
     final color = product.colors[_selectedColorIndex!].name;
-    // Cart feature comes in the next screen group; confirm selection for now
+    ref
+        .read(cartProvider.notifier)
+        .add(
+          CartItemModel(
+            productId: product.id,
+            name: product.name,
+            imageUrl: product.imageUrls.isNotEmpty
+                ? product.imageUrls.first
+                : '',
+            price: product.price,
+            size: _selectedSize!,
+            color: color,
+          ),
+        );
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-          'Đã thêm "${product.name}" (size $_selectedSize, màu $color) vào giỏ',
-        ),
+        content: Text('Đã thêm "${product.name}" vào giỏ hàng'),
         backgroundColor: AppColors.success,
+        action: SnackBarAction(
+          label: 'Xem giỏ',
+          textColor: Colors.white,
+          onPressed: () => context.go(AppRoutes.cart),
+        ),
       ),
     );
   }

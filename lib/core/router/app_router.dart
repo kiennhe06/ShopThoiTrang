@@ -6,9 +6,15 @@ import '../../features/auth/presentation/screens/onboarding_screen.dart';
 import '../../features/auth/presentation/screens/register_screen.dart';
 import '../../features/auth/presentation/screens/reset_password_screen.dart';
 import '../../features/auth/presentation/screens/splash_screen.dart';
+import '../../features/cart/presentation/screens/cart_screen.dart';
 import '../../features/catalog/presentation/screens/categories_screen.dart';
 import '../../features/catalog/presentation/screens/product_detail_screen.dart';
 import '../../features/catalog/presentation/screens/product_list_screen.dart';
+import '../../features/checkout/data/models/address_model.dart';
+import '../../features/checkout/presentation/screens/address_screen.dart';
+import '../../features/checkout/presentation/screens/checkout_screen.dart';
+import '../../features/checkout/presentation/screens/order_success_screen.dart';
+import '../../features/checkout/presentation/screens/payment_method_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/search/presentation/screens/search_screen.dart';
 import '../../features/shell/presentation/screens/main_shell_screen.dart';
@@ -73,6 +79,14 @@ final GoRouter appRouter = GoRouter(
             ),
           ],
         ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: AppRoutes.cart,
+              builder: (context, state) => const CartScreen(),
+            ),
+          ],
+        ),
       ],
     ),
     // Pushed above the shell (full screen, no bottom nav)
@@ -87,6 +101,23 @@ final GoRouter appRouter = GoRouter(
       path: AppRoutes.productDetail,
       builder: (context, state) =>
           ProductDetailScreen(productId: state.pathParameters['id']!),
+    ),
+    GoRoute(
+      path: AppRoutes.checkout,
+      builder: (context, state) => const CheckoutScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.checkoutAddress,
+      builder: (context, state) => const AddressScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.checkoutPayment,
+      builder: (context, state) => const PaymentMethodScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.orderSuccess,
+      builder: (context, state) =>
+          OrderSuccessScreen(result: state.extra as OrderResult?),
     ),
   ],
 );

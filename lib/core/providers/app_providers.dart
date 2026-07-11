@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../constants/api_constants.dart';
 import '../constants/app_constants.dart';
+import '../router/app_router.dart';
 
 /// Overridden in main() with the real SharedPreferences instance.
 final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
@@ -29,6 +30,17 @@ final dioProvider = Provider<Dio>((ref) {
           options.headers['Authorization'] = 'Bearer $token';
         }
         handler.next(options);
+      },
+      onError: (error, handler) {
+        // Invalid/expired token (e.g. leftover from the old mock auth):
+        // sign out and return to login. Auth endpoints are excluded —
+        // a wrong password is also a 401 but must stay on the login screen.
+        final isAuthCall = error.requestOptions.path.startsWith('/api/auth/');
+        if (error.response?.statusCode == 401 && !isAuthCall) {
+          ref.read(sharedPreferencesProvider).remove(PrefKeys.authToken);
+          appRouter.go(AppRoutes.login);
+        }
+        handler.next(error);
       },
     ),
   );
